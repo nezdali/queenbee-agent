@@ -5,7 +5,19 @@ private project. Use this checklist to verify before publishing.
 
 ## What was excluded (intentionally)
 
-### Other excluded modules
+### Secrets and auth files
+- `.env`
+- `gmail_credentials.json`, `gmail_token.json`
+- `strava_token.json`, any `strava_token_*.json`
+- `youtube_cookies.txt`
+- `scheduled_jobs.json`
+- Any `*.pem`, `*.key`, `*.crt`
+- `upload_secrets_to_kv.sh`
+- `sync_from_vm.ps1`
+
+### Personal / domain-specific feature modules
+Excluded entirely:
+- `handlers/billing.py` — Swedbank PSD2 + Estonian utility bills
 - `handlers/email_handler.py` — Gmail send
 - `handlers/monitors.py` — daily report, MSFT monitor, task notifier
 - `handlers/location.py` — location/weather
