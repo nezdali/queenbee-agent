@@ -5,19 +5,7 @@ private project. Use this checklist to verify before publishing.
 
 ## What was excluded (intentionally)
 
-### Secrets and auth files
-- `.env`
-- `gmail_credentials.json`, `gmail_token.json`
-- `strava_token.json`, any `strava_token_*.json`
-- `youtube_cookies.txt`
-- `scheduled_jobs.json`
-- Any `*.pem`, `*.key`, `*.crt`
-- `upload_secrets_to_kv.sh`
-- `sync_from_vm.ps1`
-
-### Personal / domain-specific feature modules
-Excluded entirely:
-- `handlers/billing.py` — Swedbank PSD2 + Estonian utility bills
+### Other excluded modules
 - `handlers/email_handler.py` — Gmail send
 - `handlers/monitors.py` — daily report, MSFT monitor, task notifier
 - `handlers/location.py` — location/weather
@@ -71,7 +59,7 @@ generic tests later.
 |---|---|
 | `core/tool_factory.py` | Stripped personal examples from the LLM system prompt + Queen Bee trigger docstring. No `gmail/strava/enefit` module references. |
 | `handlers/admin_users.py` | Replaced `PAYBILL_ALLOWED_USERS` hint and `regcar_kiosk_tool` example with generic equivalents. |
-| `handlers/utils.py` | Removed hardcoded admin user ID fallback (`824337870`) — now defaults to `0` (no admin). |
+| `handlers/utils.py` | Removed hardcoded admin user ID fallback — now defaults to `0` (no admin). |
 | `handlers/strava_handlers.py` | Removed hardcoded example athlete name; now references the env-driven `KNOWN_USERS` map. |
 | `core/agent_tools.py` | Re-added clean Strava tool schemas + handlers, using `KNOWN_USERS` from config for cross-user lookup (instead of the original hardcoded names). |
 
@@ -110,11 +98,8 @@ replaced with clean minimal versions:
 
 ## Recommended review before pushing
 
-1. **Grep for personal identifiers** — they should all be gone, but double-check:
-   ```
-   rg -n "vahulille|djatsuk|vitali|enefit|swedbank|paybill|copilotbot|824337870|EE502200001106503222|9\.223\.179\.167|785TJW|470TMJ|tarass?|gpuvm|finai|regcar" .
-   ```
-   Expect zero matches (or only false positives in comments/docs).
+1. **Review for personal identifiers** — search for names, account numbers,
+   addresses, device identifiers, and other private data before publishing.
 2. **Skim the LLM system prompt** in `core/tool_factory.py` — the personal
    module hints are gone but the prompt is still very long; trim further if you
    prefer.
