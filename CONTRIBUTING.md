@@ -45,6 +45,18 @@ Fill in the required values in `.env`, then run:
 python bot.py
 ```
 
+## Running unit tests
+
+Install the test dependencies and run the suite:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+The unit tests use a non-working OpenAI key and disable Key Vault loading; they
+do not need real credentials. Running the bot still requires its own settings.
+
 ## Adding a tool
 
 Tools are small Python modules that expose:
