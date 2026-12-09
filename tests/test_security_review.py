@@ -6,6 +6,8 @@ import types
 import config
 from core import tool_factory
 
+DEMO_CODE = "async def run(context): return 'ok'"
+
 
 class _FakeBot:
     def __init__(self):
@@ -48,6 +50,7 @@ def _install_fake_telegram(monkeypatch):
 
 def _write_manifest(tmp_path, name):
     manifest = tmp_path / f"{name}.json"
+    (tmp_path / f"{name}.py").write_text(DEMO_CODE, encoding="utf-8")
     manifest.write_text(
         json.dumps({"name": name, "status": "pending_review"}),
         encoding="utf-8",
@@ -71,7 +74,7 @@ def test_security_review_exception_keeps_tool_pending(tmp_path, monkeypatch):
     asyncio.run(
         tool_factory.review_tool_security(
             "demo",
-            "async def run(context): return 'ok'",
+            DEMO_CODE,
             created_by=123,
             bot=bot,
         )
@@ -99,7 +102,7 @@ def test_security_review_malformed_response_keeps_tool_pending(tmp_path, monkeyp
     asyncio.run(
         tool_factory.review_tool_security(
             "demo",
-            "async def run(context): return 'ok'",
+            DEMO_CODE,
             created_by=123,
             bot=bot,
         )
@@ -126,7 +129,7 @@ def test_security_review_explicit_safe_true_approves(tmp_path, monkeypatch):
     asyncio.run(
         tool_factory.review_tool_security(
             "demo",
-            "async def run(context): return 'ok'",
+            DEMO_CODE,
             created_by=123,
             bot=bot,
         )

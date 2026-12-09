@@ -10,6 +10,10 @@ class _FakeMessage:
         self.chat_id = 777
         self.chat = self
         self.replies = []
+        self.bot = object()
+
+    def get_bot(self):
+        return self.bot
 
     async def send_action(self, *args, **kwargs):
         return None
@@ -80,13 +84,14 @@ def test_generated_pending_tool_preserves_security_metadata(monkeypatch):
 
 def test_qbsave_reconstructs_pending_review_meta(monkeypatch):
     saved = {}
+    reviewed = []
 
     def _save_tool(meta, code):
         saved["meta"] = meta
         saved["code"] = code
 
     async def _review(*args, **kwargs):
-        return None
+        reviewed.append(args)
 
     import core.tool_factory as tool_factory
     monkeypatch.setattr(tool_factory, "save_tool", _save_tool)
@@ -109,8 +114,13 @@ def test_qbsave_reconstructs_pending_review_meta(monkeypatch):
         "code": "async def run(context: dict) -> str:\n    return 'ok'\n",
     }
 
-    asyncio.run(queen_bee.qbsave_command(update, context))
+    async def save_and_review():
+        await queen_bee.qbsave_command(update, context)
+        await asyncio.sleep(0)
+
+    asyncio.run(save_and_review())
 
     assert saved["meta"].status == "pending_review"
     assert saved["meta"].created_by == 123
     assert "pending_tool" not in context.user_data
+    assert reviewed == [("demo", saved["code"], 123, update.message.bot)]
