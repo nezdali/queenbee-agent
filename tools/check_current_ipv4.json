@@ -1,0 +1,11 @@
+{
+  "name": "check_current_ipv4",
+  "description": "Reports the service's current public IPv4 address.",
+  "requires_google_auth": false,
+  "trigger_keywords": ["ipv4", "myip"],
+  "created_at": "",
+  "version": 1,
+  "status": "approved",
+  "created_by": 0,
+  "permission": "admin"
+}

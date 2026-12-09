@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 # Only listed entries are loaded. Add your own secrets as needed.
 _KV_SECRET_MAP: dict[str, str] = {
     "TELEGRAM-BOT-TOKEN":     "TELEGRAM_BOT_TOKEN",
+    "DISCORD-BOT-TOKEN":      "DISCORD_BOT_TOKEN",
     "OPENAI-API-KEY":         "OPENAI_API_KEY",
     "QB-ADMIN-USER-ID":       "QB_ADMIN_USER_ID",
     "ALLOWED-USERS":          "ALLOWED_USERS",
@@ -55,6 +56,28 @@ _KEYVAULT_URL: str = os.getenv("AZURE_KEYVAULT_URL", "")
 
 def _load_from_keyvault() -> None:
     """Hydrate os.environ from Azure Key Vault. No-op if AZURE_KEYVAULT_URL is unset."""
+    selected = os.getenv("AZURE_KEYVAULT_SECRET_NAMES", "").strip()
+    if selected:
+        names = [name.strip().upper() for name in selected.split(",")]
+        invalid = [name for name in names if name not in _KV_SECRET_MAP]
+        if invalid:
+            raise ValueError(f"Unknown Azure Key Vault secret names: {', '.join(invalid)}")
+        if not _KEYVAULT_URL:
+            raise ValueError("AZURE_KEYVAULT_URL is required for selected Key Vault secrets")
+        from azure.identity import DefaultAzureCredential
+        from azure.keyvault.secrets import SecretClient
+
+        client = SecretClient(vault_url=_KEYVAULT_URL, credential=DefaultAzureCredential())
+        for name in names:
+            try:
+                value = (client.get_secret(name).value or "").strip()
+            except Exception as exc:
+                raise RuntimeError(f"Could not load required Key Vault secret {name}") from exc
+            if not value:
+                raise ValueError(f"Key Vault secret {name} is empty")
+            os.environ[_KV_SECRET_MAP[name]] = value
+        logger.info("Loaded %d selected secrets from Azure Key Vault", len(names))
+        return
     if not _KEYVAULT_URL:
         return
     try:
@@ -85,6 +108,8 @@ _load_from_keyvault()
 
 def save_secret_to_keyvault(name: str, value: str) -> bool:
     """Persist a secret back to Key Vault. Returns True on success. No-op if KV unset."""
+    if os.getenv("AZURE_KEYVAULT_SECRET_NAMES", "").strip():
+        return False
     if not _KEYVAULT_URL or not value:
         return False
     try:

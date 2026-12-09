@@ -2,6 +2,7 @@
 python-telegram-bot>=21.0
 openai>=1.40.0
 python-dotenv>=1.0.0
+discord.py>=2.4,<3
 
 # HTTP + scraping
 aiohttp>=3.9.0

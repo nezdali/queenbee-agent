@@ -1,6 +1,9 @@
 # QueenBee Agent
 
-**A self-extending AI agent for Telegram. Describe a new tool in plain English; QueenBee writes it, security-reviews it, and installs it at runtime.**
+**A self-extending AI agent for Telegram and Discord. Describe a new tool in plain English; QueenBee writes it, security-reviews it, and installs it at runtime.**
+
+For Discord bot setup, authorization, and secret storage, see
+[Discord adapter](docs/DISCORD.md).
 
 Most "Telegram + GPT" bots are a thin wrapper:
 
@@ -112,7 +115,7 @@ The repository contains around 30 example tools demonstrating external APIs, web
 - CoinGecko / Bitcoin price
 - Euribor
 - Weather
-- Estonia fuel, alcohol, and cosmetics prices
+- Estonia fuel and cosmetics prices
 - Amazon.de search
 - Google Shopping search
 - Booking.com

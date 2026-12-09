@@ -109,6 +109,8 @@ def save(mapping: dict[int, dict]) -> None:
 
 def hydrate_from_kv() -> None:
     """If the local file is missing, try to seed it from Key Vault."""
+    if os.getenv("AZURE_KEYVAULT_SECRET_NAMES", "").strip():
+        return
     p = _path()
     if p.exists():
         return

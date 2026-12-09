@@ -1,0 +1,11 @@
+{
+  "name": "whois_lookup_agent",
+  "description": "Shows RDAP registration details for hostnames, domains and IP addresses.",
+  "requires_google_auth": false,
+  "trigger_keywords": ["whois", "ip", "domain", "rdap"],
+  "created_at": "",
+  "version": 1,
+  "status": "approved",
+  "created_by": 0,
+  "permission": "public"
+}
