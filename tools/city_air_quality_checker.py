@@ -12,16 +12,31 @@ async def run(context: dict) -> str:
     if not query:
         return "Please provide a city name, for example: air London."
 
+    city, separator, region = query.partition(",")
+    city = city.strip()
+    region = region.strip().casefold() if separator else ""
+    if not city or (separator and not region):
+        return "Please provide a city name and, optionally, a country or region."
     geo, status = await fetch_json(
         "https://geocoding-api.open-meteo.com/v1/search",
-        params={"name": query, "count": 10, "language": "en", "format": "json"},
+        params={"name": city, "count": 10, "language": "en", "format": "json"},
     )
     if status != 200 or not isinstance(geo, dict):
         return f"Geocoding failed (HTTP {status})."
     results = geo.get("results")
-    if not isinstance(results, list) or not results or not isinstance(results[0], dict):
+    if not isinstance(results, list):
         return f"City not found: '{query}'. Try a more specific name."
-    place = results[0]
+    matches = [
+        item for item in results if isinstance(item, dict) and (
+            not region or any(
+                str(item.get(key) or "").casefold() == region
+                for key in ("country", "country_code", "admin1")
+            )
+        )
+    ]
+    if not matches:
+        return f"City not found: '{query}'. Try a more specific name."
+    place = matches[0]
     latitude, longitude = place.get("latitude"), place.get("longitude")
     if (isinstance(latitude, bool) or isinstance(longitude, bool)
             or not isinstance(latitude, (int, float))
