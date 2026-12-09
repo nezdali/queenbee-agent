@@ -73,32 +73,6 @@ def _save_token(data: dict, user_id: int | None = None) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
     logger.info("Strava token saved to %s", p)
-    # Best-effort backup to Azure Key Vault so the token survives VM rebuilds.
-    # Per-user tokens are stored as STRAVA-TOKEN-<user_id>-JSON;
-    # the legacy shared token stays as STRAVA-TOKEN-JSON.
-    try:
-        _backup_token_to_kv(data, user_id)
-    except Exception as e:
-        logger.debug("KV backup of Strava token failed (non-fatal): %s", e)
-
-
-def _backup_token_to_kv(data: dict, user_id: int | None) -> None:
-    kv_url = os.getenv("AZURE_KEYVAULT_URL", "")
-    if not kv_url:
-        return
-    try:
-        from azure.identity import DefaultAzureCredential
-        from azure.keyvault.secrets import SecretClient
-    except ImportError:
-        return
-    name = (
-        f"STRAVA-TOKEN-{int(user_id)}-JSON"
-        if user_id
-        else "STRAVA-TOKEN-JSON"
-    )
-    client = SecretClient(vault_url=kv_url, credential=DefaultAzureCredential())
-    client.set_secret(name, json.dumps(data, ensure_ascii=False))
-    logger.info("Strava token backed up to KV secret %s", name)
 
 
 # ---------------------------------------------------------------------------

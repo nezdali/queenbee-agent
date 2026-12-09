@@ -51,23 +51,12 @@ Discord reminders and Telegram-only delivery features are not supported; the
 adapter rejects `task_notifier` calls rather than creating undeliverable jobs.
 Strava's built-in cross-user tools are unavailable on Discord.
 
-## Azure Key Vault
+## Secret storage
 
-Alternatively, grant a dedicated Azure identity access to the required vault
-secrets and use a private `.env` for non-secret configuration:
-
-```env
-AZURE_KEYVAULT_URL=https://your-vault.vault.azure.net/
-AZURE_KEYVAULT_SECRET_NAMES=DISCORD-BOT-TOKEN,OPENAI-API-KEY
-```
-
-The comma-separated list may contain only names in `config.py`'s
-`_KV_SECRET_MAP`. Only listed values are fetched and they override environment
-values. An unknown, missing, or empty selected secret fails startup. When
-selected-secret mode is enabled, automatic role hydration and secret write-back
-to the vault are disabled; the local role file is still used. Without the list,
-the legacy loader attempts every mapped secret. Restrict the Azure identity's
-permissions independently: the list is not a security boundary.
+The adapter reads credentials from the environment or a private `.env` file.
+Queen Bee does not connect directly to a cloud secret store. See the
+[secret storage and migration guidance](../README.md#secret-storage) for
+deployments previously using Azure Key Vault.
 
 ## Security limitations
 
@@ -75,7 +64,7 @@ Only explicitly mapped Discord accounts can use the adapter. Tool generation is
 restricted to the mapped administrator, and generated code must pass static
 checks and a model review before a human inspects and confirms its full hash.
 These checks do **not** make generated Python safe. It is not sandboxed and
-runs with the process's files, credentials, Azure identity, and network access.
+runs with the process's files, credentials, cloud identity, and network access.
 Use trusted administrators, least-privilege credentials, and a dedicated
 unprivileged service account. Do not expose generation to untrusted users.
 The adapter does not test generated tools before saving.

@@ -14,7 +14,3 @@ lxml>=5.0.0
 # Uncomment if you need it — also run `playwright install chromium` after pip install.
 # playwright>=1.45.0
 # playwright-stealth>=1.0.6
-
-# Optional: Azure Key Vault hydration (only needed if you set AZURE_KEYVAULT_URL)
-# azure-identity>=1.17.0
-# azure-keyvault-secrets>=4.8.0

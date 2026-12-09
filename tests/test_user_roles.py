@@ -8,9 +8,6 @@ def test_set_roles_normalizes_and_persists(tmp_path, monkeypatch):
     roles_file = tmp_path / "roles.json"
     monkeypatch.setenv("USER_ROLES_FILE", str(roles_file))
 
-    import config
-    monkeypatch.setattr(config, "save_secret_to_keyvault", lambda *args, **kwargs: False)
-
     record = user_roles.set_roles(
         123,
         [" Finance ", "ADMIN"],
@@ -31,9 +28,6 @@ def test_remove_user_returns_true_once(tmp_path, monkeypatch):
     roles_file = tmp_path / "roles.json"
     monkeypatch.setenv("USER_ROLES_FILE", str(roles_file))
 
-    import config
-    monkeypatch.setattr(config, "save_secret_to_keyvault", lambda *args, **kwargs: False)
-
     user_roles.set_roles(456, ["public"], username="bob")
 
     assert user_roles.remove_user(456) is True
@@ -44,9 +38,6 @@ def test_remove_user_returns_true_once(tmp_path, monkeypatch):
 def test_concurrent_role_updates_do_not_lose_users(tmp_path, monkeypatch):
     roles_file = tmp_path / "roles.json"
     monkeypatch.setenv("USER_ROLES_FILE", str(roles_file))
-
-    import config
-    monkeypatch.setattr(config, "save_secret_to_keyvault", lambda *args, **kwargs: False)
 
     def _write(uid):
         return user_roles.set_roles(
@@ -68,9 +59,6 @@ def test_concurrent_role_updates_do_not_lose_users(tmp_path, monkeypatch):
 def test_save_uses_atomic_replace(tmp_path, monkeypatch):
     roles_file = tmp_path / "roles.json"
     monkeypatch.setenv("USER_ROLES_FILE", str(roles_file))
-
-    import config
-    monkeypatch.setattr(config, "save_secret_to_keyvault", lambda *args, **kwargs: False)
 
     user_roles.set_roles(123, ["public"], username="alice")
 

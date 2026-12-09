@@ -6,9 +6,6 @@ deployments and don't sit in the working dir. The path is overridable
 via the USER_ROLES_FILE env var (default:
 ~/.local/share/telegram_bot/user_roles.json).
 
-The file is also mirrored to Azure Key Vault as `USER-ROLES-JSON` so the
-mapping survives VM rebuilds.
-
 File format:
     {
       "<user_id>": {"roles": ["public", "finance"], "username": "alice"},
@@ -49,10 +46,6 @@ def _path() -> Path:
 USER_ROLES_FILE: Path = _path()
 
 
-def _kv_secret_name() -> str:
-    return "USER-ROLES-JSON"
-
-
 def _ensure_dir() -> None:
     _path().parent.mkdir(parents=True, exist_ok=True)
 
@@ -84,7 +77,7 @@ def load() -> dict[int, dict]:
 
 
 def save(mapping: dict[int, dict]) -> None:
-    """Persist the mapping atomically and mirror to KV."""
+    """Persist the mapping atomically."""
     _ensure_dir()
     payload = {
         str(uid): {
@@ -100,34 +93,6 @@ def save(mapping: dict[int, dict]) -> None:
         encoding="utf-8",
     )
     os.replace(tmp, p)
-    try:
-        from config import save_secret_to_keyvault
-        save_secret_to_keyvault(_kv_secret_name(), json.dumps(payload))
-    except Exception as e:
-        logger.debug("Could not mirror user roles to KV: %s", e)
-
-
-def hydrate_from_kv() -> None:
-    """If the local file is missing, try to seed it from Key Vault."""
-    if os.getenv("AZURE_KEYVAULT_SECRET_NAMES", "").strip():
-        return
-    p = _path()
-    if p.exists():
-        return
-    try:
-        from azure.identity import DefaultAzureCredential
-        from azure.keyvault.secrets import SecretClient
-        kv_url = os.getenv("AZURE_KEYVAULT_URL", "")
-        if not kv_url:
-            return
-        client = SecretClient(vault_url=kv_url, credential=DefaultAzureCredential())
-        secret = client.get_secret(_kv_secret_name())
-        if secret and secret.value:
-            _ensure_dir()
-            p.write_text(secret.value, encoding="utf-8")
-            logger.info("user_roles seeded from KV -> %s", p)
-    except Exception as e:
-        logger.debug("hydrate_from_kv: %s", e)
 
 
 # ---------------------------------------------------------------------------

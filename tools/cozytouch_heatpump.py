@@ -36,7 +36,7 @@ async def run(context: dict) -> str:
     username = os.getenv("COZYTOUCH_USERNAME", "").strip()
     password = os.getenv("COZYTOUCH_PASSWORD", "").strip()
     if not username or not password:
-        return "❌ COZYTOUCH_USERNAME / COZYTOUCH_PASSWORD not configured in Key Vault."
+        return "❌ COZYTOUCH_USERNAME / COZYTOUCH_PASSWORD not configured in the environment."
 
     args = context.get("args") or []
     args = [a for a in args if isinstance(a, str) and a.strip()]
