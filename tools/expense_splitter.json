@@ -1,0 +1,12 @@
+{
+  "name": "expense_splitter",
+  "description": "Splits shared expenses equally in EUR, calculates exact-cent repayments and shows balance equations.",
+  "requires_google_auth": false,
+  "trigger_keywords": ["split", "expenses", "splitbill", "расходы", "скидываемся"],
+  "created_at": "",
+  "version": 1,
+  "status": "approved",
+  "created_by": 0,
+  "help_example": "split Person 1=315; Person 2=50; Person 3=0",
+  "permission": "public"
+}

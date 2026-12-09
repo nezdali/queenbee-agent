@@ -11,12 +11,12 @@ class ConversationManager:
     """Manages conversation history for each user."""
 
     def __init__(self, max_history: int = MAX_HISTORY) -> None:
-        self._history: dict[int, list[dict[str, str]]] = defaultdict(list)
+        self._history: dict[int | str, list[dict[str, str]]] = defaultdict(list)
         self._max_history = max_history
         self._user_models: dict[int, str] = {}
         self._user_vibes: dict[int, str] = {}
 
-    def add_message(self, user_id: int, role: str, content: str) -> None:
+    def add_message(self, user_id: int | str, role: str, content: str) -> None:
         """
         Append a message to a user's conversation history.
 
@@ -30,11 +30,11 @@ class ConversationManager:
         if len(self._history[user_id]) > self._max_history:
             self._history[user_id] = self._history[user_id][-self._max_history :]
 
-    def get_history(self, user_id: int) -> list[dict[str, str]]:
+    def get_history(self, user_id: int | str) -> list[dict[str, str]]:
         """Return the conversation history for a user."""
         return list(self._history[user_id])
 
-    def clear_history(self, user_id: int) -> None:
+    def clear_history(self, user_id: int | str) -> None:
         """Clear conversation history for a user."""
         self._history[user_id].clear()
 

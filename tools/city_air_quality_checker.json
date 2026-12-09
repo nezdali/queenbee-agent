@@ -1,0 +1,11 @@
+{
+  "name": "city_air_quality_checker",
+  "description": "Reports current air quality, AQI, PM2.5, PM10 and ozone for a city.",
+  "requires_google_auth": false,
+  "trigger_keywords": ["air", "aqi", "pollution", "pm2.5", "pm10", "ozone"],
+  "created_at": "",
+  "version": 1,
+  "status": "approved",
+  "created_by": 0,
+  "permission": "public"
+}

@@ -952,7 +952,10 @@ async def run_tool(name: str, context: dict) -> str:
     Dynamically load and execute a saved tool.
     Returns the tool's result string (never raises).
     """
-    py_path = _tools_dir() / f"{name}.py"
+    if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9_]{1,50}", name):
+        return "Invalid tool name."
+    directory = _tools_dir().resolve()
+    py_path = directory / f"{name}.py"
     if not py_path.exists():
         return f"❌ Tool `{name}` not found. Use /tools to list available tools."
 
@@ -962,16 +965,23 @@ async def run_tool(name: str, context: dict) -> str:
     # straight to run_tool(). Re-checking here guarantees that ALL execution
     # paths (keyword dispatch, /runtool, LLM tool call, smart intent router,
     # scheduled jobs) enforce the same role check.
-    manifest_path = _tools_dir() / f"{name}.json"
-    required_perm = "public"
-    manifest_status = "approved"
-    if manifest_path.exists():
-        try:
-            _manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            required_perm = (_manifest.get("permission") or "public").strip().lower()
-            manifest_status = _manifest.get("status", "approved")
-        except Exception:
-            pass
+    manifest_path = directory / f"{name}.json"
+    try:
+        if py_path.resolve().parent != directory or manifest_path.resolve().parent != directory:
+            raise ValueError("tool files must remain within the tools directory")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict):
+            raise ValueError("manifest must be an object")
+        required_perm = manifest.get("permission", "public")
+        if not isinstance(required_perm, str) or not required_perm.strip():
+            raise ValueError("invalid manifest permission")
+        required_perm = required_perm.strip().lower()
+        manifest_status = manifest.get("status", "approved")
+        if manifest_status not in ("approved", "pending_review", "rejected"):
+            raise ValueError("invalid manifest status")
+    except (OSError, ValueError, TypeError) as exc:
+        logger.warning("Cannot execute tool '%s': invalid or missing manifest: %s", name, exc)
+        return f"Tool `{name}` has an invalid or missing manifest and cannot be run."
 
     caller_uid = int(context.get("user_id") or 0)
     # Scheduled jobs / system calls run with user_id=0 and have implicit access

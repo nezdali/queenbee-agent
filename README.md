@@ -1,6 +1,9 @@
 # QueenBee Agent
 
-**A self-extending AI agent for Telegram. Describe a new tool in plain English; QueenBee writes it, security-reviews it, and installs it at runtime.**
+**A self-extending AI agent for Telegram and Discord. Describe a new tool in plain English; QueenBee writes it, security-reviews it, and installs it at runtime.**
+
+For Discord bot setup, authorization, and secret storage, see
+[Discord adapter](docs/DISCORD.md).
 
 Most "Telegram + GPT" bots are a thin wrapper:
 
@@ -112,7 +115,7 @@ The repository contains around 30 example tools demonstrating external APIs, web
 - CoinGecko / Bitcoin price
 - Euribor
 - Weather
-- Estonia fuel, alcohol, and cosmetics prices
+- Estonia fuel and cosmetics prices
 - Amazon.de search
 - Google Shopping search
 - Booking.com
@@ -247,7 +250,7 @@ it in `QB_ADMIN_USER_ID`.
 
 ```
 bot.py                       — entry point: registers handlers, starts polling
-config.py                    — env-var + (optional) Azure Key Vault loading
+config.py                    — environment and .env configuration
 tool_utils.py                — fetch_json/text/html/rendered helpers for tools
 core/
   tool_factory.py            — Queen Bee: generate / edit / run tools
@@ -504,103 +507,32 @@ OPENAI_ADMIN_API_KEY=sk-admin-...
 
 ---
 
-## Optional: Secret manager (Azure / AWS / GCP)
+## Secret storage
 
-For production you typically don't want plaintext API keys in `.env` on the
-VM. Pick one of the cloud secret managers below, store every value listed in
-`config._KV_SECRET_MAP` there, and grant your VM's identity read access.
+Queen Bee reads settings from environment variables or a local `.env` file.
+Existing environment variables take precedence over `.env`. Keep `.env` out
+of Git and restrict its ownership and permissions to the service account (for
+example, mode `600` on Linux). A deployment may inject environment variables
+from its own secret manager, but Queen Bee does not connect to one directly.
+Avoid putting secret values in command arguments, chat, or logs.
 
-### Azure Key Vault (built in)
+Role mappings and Strava tokens are stored in local files. Protect those files
+and their backups with restrictive access, and arrange secure backups yourself.
 
-Set `AZURE_KEYVAULT_URL=https://your-vault.vault.azure.net/` and the bot will
-hydrate the env vars listed in `config._KV_SECRET_MAP` from your vault at
-startup, using `DefaultAzureCredential` (Managed Identity in production,
-`az login` locally). Leave it unset to use `.env` only.
+### Migrating from Azure Key Vault
 
-Create a vault:
-
-```bash
-az group create -n tgbot-rg -l northeurope
-az keyvault create -n tgbot-kv -g tgbot-rg -l northeurope
-az keyvault secret set --vault-name tgbot-kv --name TELEGRAM-BOT-TOKEN --value '...'
-az keyvault secret set --vault-name tgbot-kv --name OPENAI-API-KEY --value 'sk-...'
-# Grant the VM's managed identity read access
-az vm identity assign -g tgbot-rg -n tgbot
-VM_PRINCIPAL=$(az vm show -g tgbot-rg -n tgbot --query identity.principalId -o tsv)
-az role assignment create --role "Key Vault Secrets User" \
-    --assignee "$VM_PRINCIPAL" \
-    --scope $(az keyvault show -n tgbot-kv --query id -o tsv)
-```
-
-The bot expects vault secret names with dashes (e.g. `OPENAI-API-KEY`); they
-are mapped to env vars with underscores at startup.
-
-### AWS Secrets Manager (DIY)
-
-The repo ships with the Azure loader, but the same pattern works on AWS — you
-just need to plug a small loader into `config.py`.
-
-Create the secret store:
-
-```bash
-# 1. Create one JSON secret holding every key/value
-aws secretsmanager create-secret \
-    --name tgbot/prod \
-    --secret-string '{"TELEGRAM_BOT_TOKEN":"...","OPENAI_API_KEY":"sk-...","QB_ADMIN_USER_ID":"123456"}'
-
-# 2. Create an IAM role that can read it and attach to your EC2 instance
-ROLE_ARN=$(aws iam create-role --role-name tgbot-secrets-reader \
-    --assume-role-policy-document file://trust-policy.json --query Role.Arn -o tsv)
-aws iam put-role-policy --role-name tgbot-secrets-reader \
-    --policy-name read-tgbot-secret \
-    --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"secretsmanager:GetSecretValue","Resource":"arn:aws:secretsmanager:*:*:secret:tgbot/prod-*"}]}'
-aws ec2 associate-iam-instance-profile --instance-id i-... \
-    --iam-instance-profile Name=tgbot-secrets-reader
-```
-
-Then extend `config.py` near the Azure loader, e.g.:
-
-```python
-if aws_secret := os.getenv("AWS_SECRET_ID"):
-    import boto3, json as _json
-    blob = boto3.client("secretsmanager").get_secret_value(SecretId=aws_secret)
-    for k, v in _json.loads(blob["SecretString"]).items():
-        os.environ.setdefault(k, v)
-```
-
-### Google Cloud Secret Manager (DIY)
-
-Same idea, GCP flavour:
-
-```bash
-# 1. Enable the API and create one secret per key/value
-gcloud services enable secretmanager.googleapis.com
-printf 'sk-...' | gcloud secrets create OPENAI_API_KEY --data-file=-
-printf '...'    | gcloud secrets create TELEGRAM_BOT_TOKEN --data-file=-
-
-# 2. Give the VM's service account read access
-SA=$(gcloud compute instances describe tgbot --zone=europe-north1-a \
-    --format='value(serviceAccounts[0].email)')
-gcloud secrets add-iam-policy-binding OPENAI_API_KEY \
-    --member="serviceAccount:$SA" --role="roles/secretmanager.secretAccessor"
-gcloud secrets add-iam-policy-binding TELEGRAM_BOT_TOKEN \
-    --member="serviceAccount:$SA" --role="roles/secretmanager.secretAccessor"
-```
-
-Then extend `config.py`:
-
-```python
-if gcp_project := os.getenv("GCP_PROJECT_ID"):
-    from google.cloud import secretmanager
-    client = secretmanager.SecretManagerServiceClient()
-    for key in ("OPENAI_API_KEY", "TELEGRAM_BOT_TOKEN", ...):
-        name = f"projects/{gcp_project}/secrets/{key}/versions/latest"
-        os.environ.setdefault(key, client.access_secret_version(name=name).payload.data.decode())
-```
-
-With any of the three, the VM never sees a plaintext `.env` and rotating a
-key is just an update in the vault followed by a `systemctl restart
-telegram-bot`.
+Built-in Key Vault reads and backups have been removed. Before upgrading,
+privately transfer needed credentials into the service environment or `.env`.
+Restore role data, if needed, from the `USER-ROLES-JSON` vault secret to
+`USER_ROLES_FILE` (default `~/.local/share/telegram_bot/user_roles.json`).
+Restore Strava token JSON, if needed, from `STRAVA-TOKEN-JSON` to
+`STRAVA_TOKEN_FILE` (default `strava_token.json`), and each
+`STRAVA-TOKEN-<user_id>-JSON` to `strava_token_<user_id>.json` in
+`STRAVA_TOKEN_DIR` (default current directory). Preserve per-user isolation.
+Then remove `AZURE_KEYVAULT_URL` and `AZURE_KEYVAULT_SECRET_NAMES` from the
+environment and `.env`; startup fails while either is set to avoid silently
+ignoring an old configuration. The application no longer backs up these files
+to Key Vault.
 
 ---
 

@@ -43,19 +43,11 @@ credentials needed.
 | Tool | What it does | Auth |
 | --- | --- | --- |
 | `estonia_fuel_prices` | Estonia / Latvia petrol & diesel with EU comparison | — |
-| `stavanger_fuel_prices` | Stavanger area diesel & 95, falls back to NO average | — |
-
-### Alcohol prices
-| Tool | What it does | Auth |
-| --- | --- | --- |
-| `tallinn_alcohol_prices` | Tallinn alcohol (Rimi.ee + Numbeo) | — |
-| `riga_alcohol_prices` | Riga alcohol (Rimi.lv + Numbeo) | — |
-| `stavanger_alcohol_prices` | Stavanger averages (Vinmonopolet + Numbeo) | — |
 
 ### Weather & environment
 | Tool | What it does | Auth |
 | --- | --- | --- |
-| `tallinn_riga_weather` | Current weather for Tallinn & Riga | — |
+| `city_air_quality_checker` | Current air quality by city | — |
 | `kolga_laht_tide_tool` | Kolga Bay sea level / tide & temps (Ilmateenistus) | — |
 
 ### Sports
@@ -67,7 +59,6 @@ credentials needed.
 ### Entertainment & media
 | Tool | What it does | Auth |
 | --- | --- | --- |
-| `anekdot_ru_fetcher` | Anecdote from anekdot.ru (by topic or random) | — |
 | `movie_search` | TMDb info + full movies on YouTube with AI analysis | `TMDB_API_KEY` (+ YT cookies) |
 | `spotify_lookup_tool` | Search Spotify songs / artists / albums / genres | Spotify OAuth |
 | `media_creator` | Generate images (`gpt-image-1`) or video (`sora`) | `OPENAI_API_KEY` (+ optional `ELEVENLABS_API_KEY`) |
@@ -87,6 +78,10 @@ credentials needed.
 ### Utilities
 | Tool | What it does | Auth |
 | --- | --- | --- |
+| `expense_splitter` | Split shared expenses with exact-cent settlements | — |
+| `check_current_ipv4` | Report the host's public IPv4 address (admin role) | — |
+| `dns_lookup_agent` | Resolve hostnames to IPv4 and IPv6 addresses (admin role) | — |
+| `whois_lookup_agent` | Look up public RDAP domain and IP registration details | — |
 | `stopwatch_timer_manager` | Per-user stopwatches & countdown timers | — |
 | `task_notifier` | Schedule one-shot / recurring / monthly Telegram reminders (needs a monitor loop to fire) | — |
 | `tldr_summary_tool` | Five-bullet LLM summary of a URL or text | — |

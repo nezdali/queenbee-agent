@@ -3,9 +3,6 @@ Configuration module.
 
 Loads settings from environment variables (.env supported via python-dotenv).
 Secrets and tokens are NEVER stored in source — only via env vars.
-
-Optional: set AZURE_KEYVAULT_URL to hydrate secrets from Azure Key Vault on
-startup. Otherwise .env / shell env is the only source.
 """
 
 import logging
@@ -17,86 +14,12 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-# ---------------------------------------------------------------------------
-# Optional Azure Key Vault hydration
-# ---------------------------------------------------------------------------
-# Maps KV secret name (hyphens) -> env var name (underscores).
-# Only listed entries are loaded. Add your own secrets as needed.
-_KV_SECRET_MAP: dict[str, str] = {
-    "TELEGRAM-BOT-TOKEN":     "TELEGRAM_BOT_TOKEN",
-    "OPENAI-API-KEY":         "OPENAI_API_KEY",
-    "QB-ADMIN-USER-ID":       "QB_ADMIN_USER_ID",
-    "ALLOWED-USERS":          "ALLOWED_USERS",
-    "ALLOWED-USERNAMES":      "ALLOWED_USERNAMES",
-    "SERPAPI-KEY":            "SERPAPI_KEY",
-    "OLLAMA-API-KEY":         "OLLAMA_API_KEY",
-    # --- Optional integrations ---
-    "STRAVA-CLIENT-ID":       "STRAVA_CLIENT_ID",
-    "STRAVA-CLIENT-SECRET":   "STRAVA_CLIENT_SECRET",
-    "SPOTIFY-CLIENT-ID":      "SPOTIFY_CLIENT_ID",
-    "SPOTIFY-CLIENT-SECRET":  "SPOTIFY_CLIENT_SECRET",
-    "SPOTIFY-REDIRECT-URI":   "SPOTIFY_REDIRECT_URI",
-    "EWELINK-EMAIL":          "EWELINK_EMAIL",
-    "EWELINK-PASSWORD":       "EWELINK_PASSWORD",
-    "EWELINK-PHONE":          "EWELINK_PHONE",
-    "EWELINK-REGION":         "EWELINK_REGION",
-    "HUUM-USERNAME":          "HUUM_USERNAME",
-    "HUUM-PASSWORD":          "HUUM_PASSWORD",
-    "COZYTOUCH-USERNAME":     "COZYTOUCH_USERNAME",
-    "COZYTOUCH-PASSWORD":     "COZYTOUCH_PASSWORD",
-    "TMDB-API-KEY":           "TMDB_API_KEY",
-    "OPENAI-ADMIN-API-KEY":   "OPENAI_ADMIN_API_KEY",
-    "ELEVENLABS-API-KEY":     "ELEVENLABS_API_KEY",
-    "YANDEX-API-KEY":         "YANDEX_API_KEY",
-}
-
-_KEYVAULT_URL: str = os.getenv("AZURE_KEYVAULT_URL", "")
-
-
-def _load_from_keyvault() -> None:
-    """Hydrate os.environ from Azure Key Vault. No-op if AZURE_KEYVAULT_URL is unset."""
-    if not _KEYVAULT_URL:
-        return
-    try:
-        from azure.identity import DefaultAzureCredential
-        from azure.keyvault.secrets import SecretClient
-    except ImportError:
-        logger.warning("azure-identity / azure-keyvault-secrets not installed; skipping KV load")
-        return
-
-    try:
-        credential = DefaultAzureCredential()
-        kv_client = SecretClient(vault_url=_KEYVAULT_URL, credential=credential)
-        loaded = 0
-        for kv_name, env_name in _KV_SECRET_MAP.items():
-            try:
-                secret = kv_client.get_secret(kv_name)
-                os.environ[env_name] = (secret.value or "").strip()
-                loaded += 1
-            except Exception as e:
-                logger.debug("KV secret %s not found or unreadable: %s", kv_name, e)
-        logger.info("Loaded %d secrets from Key Vault", loaded)
-    except Exception as e:
-        logger.error("Key Vault load failed: %s", e)
-
-
-_load_from_keyvault()
-
-
-def save_secret_to_keyvault(name: str, value: str) -> bool:
-    """Persist a secret back to Key Vault. Returns True on success. No-op if KV unset."""
-    if not _KEYVAULT_URL or not value:
-        return False
-    try:
-        from azure.identity import DefaultAzureCredential
-        from azure.keyvault.secrets import SecretClient
-        credential = DefaultAzureCredential()
-        kv_client = SecretClient(vault_url=_KEYVAULT_URL, credential=credential)
-        kv_client.set_secret(name, value)
-        return True
-    except Exception as e:
-        logger.error("Could not write KV secret %s: %s", name, e)
-        return False
+if os.getenv("AZURE_KEYVAULT_URL") or os.getenv("AZURE_KEYVAULT_SECRET_NAMES"):
+    raise RuntimeError(
+        "Azure Key Vault integration has been removed. Migrate secrets and role/token "
+        "files to local storage, then unset AZURE_KEYVAULT_URL and "
+        "AZURE_KEYVAULT_SECRET_NAMES."
+    )
 
 
 # ---------------------------------------------------------------------------

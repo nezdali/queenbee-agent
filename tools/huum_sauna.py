@@ -48,7 +48,7 @@ async def run(context: dict) -> str:
     username = os.getenv("HUUM_USERNAME", "").strip()
     password = os.getenv("HUUM_PASSWORD", "").strip()
     if not username or not password:
-        return "❌ HUUM_USERNAME / HUUM_PASSWORD not configured in Key Vault."
+        return "❌ HUUM_USERNAME / HUUM_PASSWORD not configured in the environment."
 
     args = context.get("args") or []
     args = [a for a in args if isinstance(a, str) and a.strip()]

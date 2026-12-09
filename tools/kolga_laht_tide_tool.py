@@ -1,3 +1,26 @@
+def resolve_station_hint(hint: str | None) -> str | None:
+    if not hint or not hint.strip():
+        return None
+    normalized = hint.strip().lower()
+    aliases = {
+        "kolga": "Loksa", "kolga bay": "Loksa", "kolga laht": "Loksa",
+        "kolga laht bay": "Loksa", "loksa": "Loksa", "локс": "Loksa",
+        "локса": "Loksa", "kunda": "Kunda", "кунда": "Kunda",
+        "pirita": "Pirita", "пирита": "Pirita", "tallinn": "Tallinn",
+        "таллин": "Tallinn", "heltermaa": "Heltermaa", "хельтерма": "Heltermaa",
+        "dirhami": "Dirhami", "дирхами": "Dirhami", "roomassaare": "Roomassaare",
+        "роомассааре": "Roomassaare", "kihnu": "Kihnu", "кихну": "Kihnu",
+        "vilsandi": "Vilsandi", "вилсанд": "Vilsandi", "osmussaare": "Osmussaare",
+        "осмуссаар": "Osmussaare", "haapsalu": "Haapsalu", "хаапсалу": "Haapsalu",
+        "pärnu": "Pärnu", "пярну": "Pärnu", "narva": "Narva", "нарва": "Narva",
+        "letipea": "Letipea", "лету": "Letipea", "леэту": "Letipea",
+    }
+    if normalized in aliases:
+        return aliases[normalized]
+    return next((station for alias, station in aliases.items()
+                 if len(alias) >= 3 and alias in normalized), None)
+
+
 async def run(context: dict) -> str:
     """Kolga Laht / Estonian coast sea-level observations from Ilmateenistus."""
     try:
@@ -145,6 +168,10 @@ async def run(context: dict) -> str:
             "seas", "sealevel",
         }
         hint = " ".join(str(a) for a in args if str(a).lower() not in _NOISE).strip() or None
+    if hint:
+        hint = resolve_station_hint(hint) or hint
+    else:
+        hint = resolve_station_hint(haystack)
     language = (context.get("language") or "").lower()
     is_voice = bool(language)
     is_ru = language.startswith("ru")
